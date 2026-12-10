@@ -209,14 +209,12 @@ The producer notification includes the order number, the fulfilment type (delive
 
 | Test | Expected result | Outcome | Evidence |
 |---|---|---|---|
-| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | Passed | Passed |
-| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | Passed | Passed |
-| Declined payment | Retry or cancel offered, inventory unchanged | Passed  | Passed  |
-| Declined three times | Order cancelled, inventory unchanged | Passed | Passed |
-| Service unavailable | Timer retries, then manual follow-up task | Passed | Passed |
-| Complete checkout and payment | `checkout_order` calls the payment process and both finish | Passed | Passed |
-
-The test data used for the payment process is in `Sprint-2/Functionality-2/tests/start-test-order.ps1`. Complete orders are started with `Sprint-3/start-checkout.ps1`. Results were checked in Camunda Tasklist and Operate (process path, `allocations`, `totalCommission`, `totalAmount`).
+| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | Passed | Home_Order.png, delivery_allocations.png |
+| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | Passed | Collect option.png, Review_and_confirm.png, collection_allocations.png |
+| Declined payment | Retry or cancel offered, inventory unchanged | Passed | Decline_Card.png, Retry_or_cancel.png |
+| Declined three times | Order cancelled, inventory unchanged | Passed | Try_another_Card.png |
+| Service unavailable | Timer retries, then manual follow-up task | Passed | Unavailable.png |
+| Complete checkout and payment | `checkout_order` calls the payment process and both finish | Passed | Callculat_total.png, payment_confirmation_bpmn.png |
 
 ### 9.6 Design decisions
 
@@ -253,4 +251,4 @@ I used Claude (Anthropic) as a learning and debugging aid for Functionality 2: t
 | Delivery fee and fulfilment type in producer payments and notifications | Done |
 | Order confirmation and producer and customer notifications | Done |
 | Connection to checkout (Call Activity) and inventory update | Done, with Omar and Chetan |
-| Test cases run with evidence | TODO: complete the table in 9.5 |
+| Test cases run with evidence | Done, see the table in 9.5 |
