@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0hgggk8" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.53.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0hgggk8" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.54.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
   <bpmn:collaboration id="Collaboration_04dl048">
     <bpmn:participant id="Participant_0634rqs" name="Food Marketplace" processRef="payment_confirmation" />
   </bpmn:collaboration>
@@ -91,7 +91,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:scriptTask id="Activity_0404ota" name="Notify producers">
       <bpmn:extensionElements>
-        <zeebe:script expression="={producerId: allocation.producerId, producerName: allocation.producerName, message: &#34;New paid order &#34; + orderId + &#34;. You will receive £&#34; + string(allocation.net), status: &#34;SENT&#34;}" resultVariable="notification" />
+        <zeebe:script expression="={&#10;  producerId: allocation.producerId,&#10;  producerName: allocation.producerName,&#10;  message: &#34;New paid order &#34; + orderId + &#34; (&#34; + allocation.fulfilmentType + &#34;). You will receive £&#34; + string(allocation.net),&#10;  status: &#34;SENT&#34;&#10;}" resultVariable="notification" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_1u67brz</bpmn:incoming>
       <bpmn:outgoing>Flow_0xotojz</bpmn:outgoing>
@@ -172,7 +172,7 @@
     </bpmn:scriptTask>
     <bpmn:scriptTask id="Activity_1tsppbe" name="Calculate allocation">
       <bpmn:extensionElements>
-        <zeebe:script expression="=for p in producerOrders return {&#10;   producerId: p.producerId,&#10;  producerName: p.producerName,&#10;  gross: p.subtotal,&#10;  commission: round half up(p.subtotal * 0.05, 2),&#10;  net: p.subtotal - round half up(p.subtotal * 0.05, 2)&#10;}" resultVariable="allocations" />
+        <zeebe:script expression="=for p in producerOrders return {&#10;  producerId: p.producerId,&#10;  producerName: p.producerName,&#10;  gross: p.subtotal,&#10;  deliveryFee: if p.deliveryFee != null then p.deliveryFee else (if deliveryFee != null then round half up(deliveryFee / count(producerOrders), 2) else 0),&#10;  fulfilmentType: if p.fulfilmentType != null then p.fulfilmentType else (if fulfilmentMethod != null then fulfilmentMethod else &#34;unspecified&#34;),&#10;  commission: round half up(p.subtotal * 0.05, 2),&#10;  net: p.subtotal - round half up(p.subtotal * 0.05, 2) + (if p.deliveryFee != null then p.deliveryFee else (if deliveryFee != null then round half up(deliveryFee / count(producerOrders), 2) else 0))&#10;}" resultVariable="allocations" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_05kh2rh</bpmn:incoming>
       <bpmn:outgoing>Flow_1ylwgkk</bpmn:outgoing>
