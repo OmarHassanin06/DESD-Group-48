@@ -1,0 +1,45 @@
+{
+  "components": [
+    {
+      "text": "### Some items are unavailable\n{{#loop unavailableItems}}\n- **{{name}}** ({{producerName}}): you wanted {{qty}}, {{inStock}} in stock\n{{/loop}}\n\nIf you continue, these items will be removed from your basket.",
+      "type": "text",
+      "layout": {
+        "row": "Row_1",
+        "columns": null
+      },
+      "id": "Field_TextUnavailable"
+    },
+    {
+      "label": "How would you like to proceed?",
+      "values": [
+        {
+          "label": "Remove them and continue",
+          "value": "continue"
+        },
+        {
+          "label": "Cancel order",
+          "value": "cancel"
+        }
+      ],
+      "type": "radio",
+      "layout": {
+        "row": "Row_2",
+        "columns": null
+      },
+      "id": "Field_StockDecision",
+      "key": "stockDecision",
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default",
+  "id": "review_unavailable_items",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.6.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.53.0"
+  },
+  "schemaVersion": 16
+}

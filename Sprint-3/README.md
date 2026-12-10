@@ -21,8 +21,8 @@ The integrated workflow follows these steps:
 2. The system loads current stock from the inventory database.
 3. Product availability is validated.
 4. Unavailable items can be removed, or the order can be cancelled.
-5. The customer selects delivery or collection.
-6. The system creates producer-specific orders and calculates the total.
+5. The system splits the basket into producer-specific orders.
+6. For each producer, the customer selects delivery (£3.50) or collection (£0), and the system calculates the total.
 7. The customer reviews and confirms the order.
 8. Camunda calls the simulated payment process.
 9. After successful payment, inventory quantities are updated.
@@ -80,6 +80,15 @@ Testing was performed using Camunda Modeler, Tasklist, Operate, Python worker lo
 Sprint-3/
 ├── .gitignore
 ├── README.md
+├── start-checkout.ps1
+├── Evidence/
+├── Functionality-1/
+│   ├── README.md
+│   ├── forms/
+│   │   ├── confirm_order.form
+│   │   ├── fulfilment_choice.form
+│   │   └── review_unavailable_items.form
+│   └── tests/start-test-checkout.ps1
 ├── Integration/
 │   ├── checkout_integrated.bpmn
 │   └── payment_inventory_integrated.bpmn
@@ -109,8 +118,8 @@ python -m pip install camunda-orchestration-sdk==10.0.0
 ### Running the Workflow
 
 1. Start the local Camunda environment.
-2. Deploy both integrated BPMN files.
-3. Deploy the required Camunda Forms from Sprint 2.
+2. Deploy both integrated BPMN files from `Integration/`.
+3. Deploy the Camunda Forms: the three checkout forms (`review_unavailable_items`, `fulfilment_choice`, `confirm_order`) from `Sprint-3/Functionality-1/forms/`, and `payment_details` and `retry_decision` from Sprint 2. Sprint 3 and Sprint 2 both have checkout forms with the same IDs; Camunda uses whichever version was deployed last, so deploy the Sprint 3 ones last.
 4. Start the inventory worker from the repository root:
 
 ```powershell
@@ -166,18 +175,17 @@ The Call Activity propagates all checkout variables, so the payment process uses
 | Variable | Meaning |
 |---|---|
 | `orderId` | Order reference created at checkout |
-| `totalAmount` | Items for all producers plus the delivery fee |
+| `totalAmount` | Items for all producers plus their delivery fees |
 | `customerEmail` | Recipient of the customer confirmation |
-| `producerOrders` | One entry per producer: `producerId`, `producerName`, `subtotal`, `items` |
-| `deliveryFee`, `fulfilmentMethod` | Delivery fee for the order and the customer's delivery or collection choice |
+| `producerOrders` | One entry per producer: `producerId`, `producerName`, `subtotal`, `items`, `fulfilmentType`, `deliveryFee`, `deliveryAddress`, `collectionSlot` |
 
-If a producer order contains its own `deliveryFee` or `fulfilmentType`, those values are used instead of the order-level ones.
+Checkout asks for delivery or collection once per producer, so each producer order carries its own `fulfilmentType` and `deliveryFee`. If a producer order has no values, the payment process falls back to order-level `deliveryFee` / `fulfilmentMethod` variables (used by the standalone Sprint 2 test).
 
 ### 9.3 Commission and producer payments
 
 - The marketplace commission is **5% of each producer's item subtotal**, rounded to 2 decimals per producer. `totalCommission` is the sum of these amounts.
 - Delivery fees are **not commissioned**. Each producer receives their share of the delivery fee because the producer's farm carries out the delivery.
-- Checkout currently produces one order-level delivery fee (£3.50 per producer), so the payment process splits it equally between the producers.
+- Checkout sets the delivery fee per producer (£3.50 for delivery, £0 for collection), and the payment process passes it to that producer.
 - Each producer's payment is `net = subtotal - commission + delivery fee share`.
 
 Worked example (Farm A: eggs £7.00, Farm B: milk £1.20):
@@ -209,12 +217,12 @@ The producer notification includes the order number, the fulfilment type (delive
 
 | Test | Expected result | Outcome | Evidence |
 |---|---|---|---|
-| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | Passed | Home_Order.png, delivery_allocations.png |
-| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | Passed | Collect option.png, Review_and_confirm.png, collection_allocations.png |
+| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | Passed | Home_Order.png |
+| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | Passed | Collect option.png, Review_and_confirm.png, Enter_payment_details.png, Screenshot_5.png (allocations) |
 | Declined payment | Retry or cancel offered, inventory unchanged | Passed | Decline_Card.png, Retry_or_cancel.png |
-| Declined three times | Order cancelled, inventory unchanged | Passed | Try_another_Card.png |
-| Service unavailable | Timer retries, then manual follow-up task | Passed | Unavailable.png |
-| Complete checkout and payment | `checkout_order` calls the payment process and both finish | Passed | Callculat_total.png, payment_confirmation_bpmn.png |
+| Declined three times | Order cancelled, inventory unchanged | Passed | |
+| Service unavailable | Timer retries, then manual follow-up task | Passed | Try_another_Card.png (waiting at Manual follow-up) |
+| Complete checkout and payment | `checkout_order` calls the payment process and both finish | Passed | Callculat_total.png, Screenshot_7.png, payment_confirmation_bpmn.png |
 
 ### 9.6 Design decisions
 
@@ -227,7 +235,6 @@ The producer notification includes the order number, the fulfilment type (delive
 
 - Payments and notifications are simulated inside the BPMN process; no external messaging or payment services are used.
 - Card numbers entered in the form are only for simulation and would never be stored in a real system.
-- Checkout provides one order-level delivery choice and delivery fee, so the delivery fee is split equally between producers rather than set per producer.
 - Message flows to external participants (payment service, customer, producers) are not modelled.
 - Refunds and cancellations after a successful payment are not modelled.
 

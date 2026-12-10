@@ -1,0 +1,87 @@
+{
+  "components": [
+    {
+      "text": "### Fulfilment for {{producerOrder.producerName}}\n{{#loop producerOrder.items}}\n- {{name}} (x{{qty}})\n{{/loop}}\n\n**Subtotal: £{{producerOrder.subtotal}}**",
+      "type": "text",
+      "layout": {
+        "row": "Row_0",
+        "columns": null
+      },
+      "id": "Field_ProducerHeader"
+    },
+    {
+      "label": "Fulfilment method",
+      "values": [
+        {
+          "label": "Home delivery",
+          "value": "DELIVERY"
+        },
+        {
+          "label": "Collect from farm",
+          "value": "COLLECTION"
+        }
+      ],
+      "type": "radio",
+      "layout": {
+        "row": "Row_1",
+        "columns": null
+      },
+      "id": "Field_FulfilmentMethod",
+      "key": "fulfilmentMethod",
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Delivery address",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_2",
+        "columns": null
+      },
+      "id": "Field_DeliveryAddress",
+      "key": "deliveryAddress",
+      "conditional": {
+        "hide": "=fulfilmentMethod != \"DELIVERY\""
+      },
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "label": "Collection time slot",
+      "values": [
+        {
+          "label": "Sat 10:00–12:00",
+          "value": "Sat 10:00–12:00"
+        },
+        {
+          "label": "Sat 14:00–16:00",
+          "value": "Sat 14:00–16:00"
+        }
+      ],
+      "type": "select",
+      "layout": {
+        "row": "Row_3",
+        "columns": null
+      },
+      "id": "Field_CollectionSlot",
+      "key": "collectionSlot",
+      "conditional": {
+        "hide": "=fulfilmentMethod != \"COLLECTION\""
+      },
+      "validate": {
+        "required": true
+      }
+    }
+  ],
+  "type": "default",
+  "id": "fulfilment_choice",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.6.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.53.0"
+  },
+  "schemaVersion": 16
+}
