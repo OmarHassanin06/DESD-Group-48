@@ -209,12 +209,12 @@ The producer notification includes the order number, the fulfilment type (delive
 
 | Test | Expected result | Outcome | Evidence |
 |---|---|---|---|
-| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | TODO | TODO |
-| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | TODO | TODO |
-| Declined payment | Retry or cancel offered, inventory unchanged | TODO | TODO |
-| Declined three times | Order cancelled, inventory unchanged | TODO | TODO |
-| Service unavailable | Timer retries, then manual follow-up task | TODO | TODO |
-| Complete checkout and payment | `checkout_order` calls the payment process and both finish | TODO | TODO |
+| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | Passed | Passed |
+| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | Passed | Passed |
+| Declined payment | Retry or cancel offered, inventory unchanged | Passed  | Passed  |
+| Declined three times | Order cancelled, inventory unchanged | Passed | Passed |
+| Service unavailable | Timer retries, then manual follow-up task | Passed | Passed |
+| Complete checkout and payment | `checkout_order` calls the payment process and both finish | Passed | Passed |
 
 The test data used for the payment process is in `Sprint-2/Functionality-2/tests/start-test-order.ps1`. Complete orders are started with `Sprint-3/start-checkout.ps1`. Results were checked in Camunda Tasklist and Operate (process path, `allocations`, `totalCommission`, `totalAmount`).
 
