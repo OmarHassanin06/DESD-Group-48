@@ -84,7 +84,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:scriptTask id="Activity_0404ota" name="Notify producers">
       <bpmn:extensionElements>
-        <zeebe:script expression="={producerId: allocation.producerId, producerName: allocation.producerName, message: &#34;New paid order &#34; + orderId + &#34;. You will receive £&#34; + string(allocation.net), status: &#34;SENT&#34;}" resultVariable="notification" />
+        <zeebe:script expression="={producerId: allocation.producerId, producerName: allocation.producerName, message: &#34;New paid order &#34; + orderId + &#34; (&#34; + allocation.fulfilmentType + &#34;). You will receive £&#34; + string(allocation.net), status: &#34;SENT&#34;}" resultVariable="notification" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_1u67brz</bpmn:incoming>
       <bpmn:outgoing>Flow_0xotojz</bpmn:outgoing>
@@ -165,7 +165,7 @@
     </bpmn:scriptTask>
     <bpmn:scriptTask id="Activity_1tsppbe" name="Calculate allocation">
       <bpmn:extensionElements>
-        <zeebe:script expression="=for p in producerOrders return {&#10;   producerId: p.producerId,&#10;  producerName: p.producerName,&#10;  gross: p.subtotal,&#10;  commission: round half up(p.subtotal * 0.05, 2),&#10;  net: p.subtotal - round half up(p.subtotal * 0.05, 2)&#10;}" resultVariable="allocations" />
+        <zeebe:script expression="=for p in producerOrders return (for fee in [if p.deliveryFee = null then (if deliveryFee = null then 0 else round half up(deliveryFee / count(producerOrders), 2)) else p.deliveryFee], ful in [if p.fulfilmentType = null then (if fulfilmentMethod = null then &#34;unspecified&#34; else fulfilmentMethod) else p.fulfilmentType] return {&#10;  producerId: p.producerId,&#10;  producerName: p.producerName,&#10;  gross: p.subtotal,&#10;  deliveryFee: fee,&#10;  fulfilmentType: ful,&#10;  commission: round half up(p.subtotal * 0.05, 2),&#10;  net: p.subtotal - round half up(p.subtotal * 0.05, 2) + fee&#10;})[1]" resultVariable="allocations" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_05kh2rh</bpmn:incoming>
       <bpmn:outgoing>Flow_1ylwgkk</bpmn:outgoing>

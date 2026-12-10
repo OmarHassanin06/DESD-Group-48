@@ -150,3 +150,107 @@ Sprint 3 successfully connected checkout, simulated payment and persistent inven
 The integration supports successful orders, declined payments, unavailable products, cancellations, duplicate-order protection and stock revalidation.
 
 The completed implementation demonstrates how BPMN processes, user tasks, Python service workers and a database can work together in a multi-vendor marketplace.
+
+## 9. Individual Contribution – Functionality 2: Simulated Payment and Order Confirmation (Abdul)
+
+### 9.1 Purpose
+
+Functionality 2 receives a validated order from the checkout process (Functionality 1) and completes it: it calculates what each producer receives, collects simulated payment details, handles the payment outcome, creates the order confirmation, passes the purchased items to the inventory update and notifies the producers and the customer.
+
+It is the Camunda process `payment_confirmation` in `Integration/payment_inventory_integrated.bpmn`, started from `checkout_order` through the **Process Simulated Payment** Call Activity. The standalone Sprint 2 version is kept in `Sprint-2/Functionality-2/`.
+
+### 9.2 Data received from Functionality 1
+
+The Call Activity propagates all checkout variables, so the payment process uses:
+
+| Variable | Meaning |
+|---|---|
+| `orderId` | Order reference created at checkout |
+| `totalAmount` | Items for all producers plus the delivery fee |
+| `customerEmail` | Recipient of the customer confirmation |
+| `producerOrders` | One entry per producer: `producerId`, `producerName`, `subtotal`, `items` |
+| `deliveryFee`, `fulfilmentMethod` | Delivery fee for the order and the customer's delivery or collection choice |
+
+If a producer order contains its own `deliveryFee` or `fulfilmentType`, those values are used instead of the order-level ones.
+
+### 9.3 Commission and producer payments
+
+- The marketplace commission is **5% of each producer's item subtotal**, rounded to 2 decimals per producer. `totalCommission` is the sum of these amounts.
+- Delivery fees are **not commissioned**. Each producer receives their share of the delivery fee because the producer's farm carries out the delivery.
+- Checkout currently produces one order-level delivery fee (£3.50 per producer), so the payment process splits it equally between the producers.
+- Each producer's payment is `net = subtotal - commission + delivery fee share`.
+
+Worked example (Farm A: eggs £7.00, Farm B: milk £1.20):
+
+| Fulfilment | Farm A net | Farm B net | Commission | Total paid by customer |
+|---|---|---|---|---|
+| Home delivery | £10.15 | £4.64 | £0.41 | £15.20 |
+| Collection | £6.65 | £1.14 | £0.41 | £8.20 |
+
+In both cases the producer payments plus the commission equal `totalAmount`.
+
+### 9.4 Payment processing
+
+The customer enters simulated card details in the `payment_details` form. No real payment provider is called and no real transaction takes place. The result depends on the card number entered:
+
+| Card number | Result |
+|---|---|
+| `4242 4242 4242 4242` | Success |
+| `4000 0000 0000 0002` | Declined |
+| Any other number | Payment service unavailable |
+
+- **Success:** the order confirmation is built, the purchased items are passed to the **Update inventory** task, the producers and the customer are notified, and the order ends as confirmed.
+- **Declined:** the attempt is recorded and the customer chooses to retry with another card or cancel (`retry_decision` form). After 3 declines the order is cancelled.
+- **Service unavailable:** the attempt is recorded and the process waits for a timer before trying again. After 3 unavailable attempts a **Manual follow-up** task is created for the marketplace administrator and the order is put on hold.
+
+The producer notification includes the order number, the fulfilment type (delivery or collection) and the amount the producer will receive. The customer confirmation includes the order number and total.
+
+### 9.5 Testing
+
+| Test | Expected result | Outcome | Evidence |
+|---|---|---|---|
+| Successful payment (delivery) | Payment succeeds, producer amounts £10.15 and £4.64, commission £0.41, inventory reduced | TODO | TODO |
+| Successful payment (collection) | Producer amounts £6.65 and £1.14, commission £0.41, no delivery fee | TODO | TODO |
+| Declined payment | Retry or cancel offered, inventory unchanged | TODO | TODO |
+| Declined three times | Order cancelled, inventory unchanged | TODO | TODO |
+| Service unavailable | Timer retries, then manual follow-up task | TODO | TODO |
+| Complete checkout and payment | `checkout_order` calls the payment process and both finish | TODO | TODO |
+
+The test data used for the payment process is in `Sprint-2/Functionality-2/tests/start-test-order.ps1`. Complete orders are started with `Sprint-3/start-checkout.ps1`. Results were checked in Camunda Tasklist and Operate (process path, `allocations`, `totalCommission`, `totalAmount`).
+
+### 9.6 Design decisions
+
+- Commission is calculated on items only, so the marketplace does not take a share of the delivery cost that the farm carries.
+- Commission is rounded per producer, so every producer's payment is exact and the total commission always equals the sum of the individual amounts.
+- Retry limits (3 declines, 3 unavailable attempts) prevent endless loops. The unavailable path ends in a human task so a failed payment is never lost silently.
+- Missing delivery or fulfilment values default to 0 or "unspecified", so the process does not fail if checkout does not provide them.
+
+### 9.7 Limitations
+
+- Payments and notifications are simulated inside the BPMN process; no external messaging or payment services are used.
+- Card numbers entered in the form are only for simulation and would never be stored in a real system.
+- Checkout provides one order-level delivery choice and delivery fee, so the delivery fee is split equally between producers rather than set per producer.
+- Message flows to external participants (payment service, customer, producers) are not modelled.
+- Refunds and cancellations after a successful payment are not modelled.
+
+### 9.8 Legal, ethical, social and professional considerations
+
+- **Data protection (GDPR):** the customer email and order details are personal data. The process uses only what it needs and each producer is notified only about their own part of the order.
+- **Payment card security (PCI DSS):** real card data must never be kept in process variables or logs. In a real system a certified payment provider would handle card entry and the marketplace would store only a payment reference.
+- **Transparency and fairness:** the 5% commission and each producer's payment are calculated in the open, so small local producers can see exactly what they receive. Taking commission only on goods, not on delivery, avoids charging producers for a cost they carry themselves.
+- **Consumer protection:** limited retries and clear outcomes for declined or unavailable payments, with a manual follow-up, reduce the risk of customers being left without an order or without information.
+- **Professional practice:** the simulated nature of the payment is stated clearly, and the logic is documented so that it can be maintained and reused in Task 2.
+
+### 9.9 Use of generative AI
+
+I used Claude (Anthropic) as a learning and debugging aid for Functionality 2: to explain Camunda and FEEL concepts, to review and correct the FEEL expressions in the script tasks, to prepare test data and test scenarios, to help diagnose deployment and runtime problems, and to help draft this section. I created and tested the process in Camunda Modeler, Tasklist and Operate myself, reviewed all AI-assisted logic, and can explain how each part of the process works.
+
+### 9.10 Contribution record
+
+| Item | Status |
+|---|---|
+| Payment process (allocation, commission, payment outcomes, retries, manual follow-up) | Done |
+| Delivery fee and fulfilment type in producer payments and notifications | Done |
+| Order confirmation and producer and customer notifications | Done |
+| Connection to checkout (Call Activity) and inventory update | Done, with Omar and Chetan |
+| Test cases run with evidence | TODO: complete the table in 9.5 |
